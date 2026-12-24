@@ -1,0 +1,8 @@
+/// What stage 0 calls for `fork { body }`. Blood lets the pool run a job at once on the thread that
+/// forks it; stage 0 always does, so the task it hands back has already finished.
+namespace std.tasks;
+
+pub fn stage0_forked<T>(move value: T) -> Task<T, NoError> {
+    let done = std.Option<std.Result<T, NoError>>.Some { value: std.Result<T, NoError>.Ok { value: move value } }
+    Task<T, NoError> { inner: TaskInner<T, NoError> { cancel_addr: 0u64, task_id: 0u64, cell: 0u64, outcome: move done } }
+}

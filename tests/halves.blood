@@ -1,0 +1,19 @@
+namespace tests.halves
+/// Blood keeps the address of its loaded-LLVM record in two halves; a collection must not free it.
+pub fn main() -> u8 {
+    churn(8u64) // the first object of all is never freed
+    let _ = deep(60u64)
+    churn(400000u64)
+    let lo = std.rt.atomic_load_at<u32>(std.rt.root_at(std.rt.ROOT_LIBLLVM_STATE_LO), std.sync.Ordering.Relaxed).to_u64()
+    let hi = std.rt.atomic_load_at<u32>(std.rt.root_at(std.rt.ROOT_LIBLLVM_STATE_HI), std.sync.Ordering.Relaxed).to_u64()
+    if std.rt.atomic_load_at<u64>((lo | (hi << 32u64)) + 40u64, std.sync.Ordering.Relaxed) == 77u64 { 0u8 } else { 1u8 }
+}
+fn churn(n: u64) { for i in 0u64..n { let c = std.rt.cell_alloc_native(64u64, 8u64); std.rt.atomic_store_at<u64>(c + 40u64, i, std.sync.Ordering.Relaxed) } }
+fn setup() {
+    let cell = std.rt.cell_alloc_native(64u64, 8u64)
+    std.rt.atomic_store_at<u64>(cell + 40u64, 77u64, std.sync.Ordering.Relaxed)
+    std.rt.atomic_store_at<u32>(std.rt.root_at(std.rt.ROOT_LIBLLVM_STATE_LO), (cell & 0xFFFF_FFFFu64).to_u32(), std.sync.Ordering.Relaxed)
+    std.rt.atomic_store_at<u32>(std.rt.root_at(std.rt.ROOT_LIBLLVM_STATE_HI), (cell >> 32u64).to_u32(), std.sync.Ordering.Relaxed)
+}
+/// far down the stack, so no old copy of the address is left where the collector looks
+fn deep(n: u64) -> u64 { if n == 0u64 { setup(); 0u64 } else { deep(n - 1u64) + 1u64 } }

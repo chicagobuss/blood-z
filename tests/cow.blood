@@ -1,0 +1,12 @@
+namespace tests.cow
+pub struct Row { id: u64, items: Vec<u64>, name: str }
+pub const ROWS: [Row; 2] = [Row { id: 1, items: [11], name: "one" }, Row { id: 2, items: [21, 22], name: "two" }]
+fn pick(i: u64) -> Row { ROWS[i] }
+pub fn main() -> u8 {
+    let bad: u8 = 0
+    let r = pick(1); r.items[0] = 7
+    if ROWS[1].items[0] != 21 { bad += 1 }
+    let q = ROWS[0]; q.items.push(5); q.items[0] = 9
+    if ROWS[0].items[0] != 11 { bad += 2 }
+    bad
+}
