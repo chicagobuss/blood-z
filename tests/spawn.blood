@@ -1,0 +1,9 @@
+namespace tests.spawn
+/// C takes an `Option` of a struct as the struct's address or null. Get it wrong and the shell's output goes astray.
+pub fn main() -> u8 {
+    let cmd = std.sys.command("sh")
+    std.sys.arg(mut cmd, "-c")
+    std.sys.arg(mut cmd, "printf out; printf err >&2; exit 3")
+    let outs: Vec<std.sys.Output> = provide { std.sys.SystemProcess } { match (try std.sys.run_batch([cmd], 1)) { .Ok(x) => x, .Err(_) => return 1u8 } }
+    if outs[0u64].stdout == "out" && outs[0u64].stderr == "err" { 0u8 } else { 2u8 }
+}

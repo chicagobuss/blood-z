@@ -3835,7 +3835,12 @@ pub const Body = struct {
                         try args.print(a, "{s}{s}", .{ sep, q.c });
                     } else {
                         if (named) try sig.print(a, "{s}void *", .{sep2});
-                        try args.print(a, "{s}p{d}", .{ sep, i });
+                        if (vn.decl == s.well.option) {
+                            // the address of what is inside, or null: never that of the Option itself
+                            const n = try s.nominal(p.ty);
+                            const at = b.indexOf(n, "Some");
+                            try args.print(a, "{s}({s}.tag == {d} ? (void *)&{s}.u.v{d}.f_{s} : 0)", .{ sep, v, at, v, at, n.variants[at].fields[0].name });
+                        } else try args.print(a, "{s}p{d}", .{ sep, i });
                     }
                 },
                 else => {

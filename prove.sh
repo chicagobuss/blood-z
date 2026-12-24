@@ -1,34 +1,42 @@
 #!/bin/sh
-# prove.sh DIR: Zig -> stage 0 -> C -> a Blood compiler -> the Blood compiler, in the new folder DIR.
+# prove.sh DIR: stage 0 -> C -> a Blood compiler -> the Blood compiler, in the new folder DIR.
 # Then an official Blood 0.0.19 (OFFICIAL) builds the same source, and the two results are compared.
 #
-#   BLOOD_SRC  Blood's source at v0.0.19           ZIG       Zig 0.17.1 (default: zig)
-#   OFFICIAL   the released blood 0.0.19 program   LLVM      folder with LLVM 19's clang and ld.lld
+#   BLOOD_SRC  Blood's source at v0.0.19           LLVM      folder with LLVM 19's clang and ld.lld
+#   OFFICIAL   the released blood 0.0.19 program   CC        any C compiler, for stage 0 (LLVM's clang)
 #   JOBS       C files compiled at once (3)        MEM       most GB of memory to use (36)
 #   FLAGS      --dev (default); empty for the optimised compiler
+#   ZIG        Zig 0.17.1: also builds the Zig version of stage 0, which must write the same C
 #
 # x86-64 Linux with AVX2, strace, 15 to 30 minutes, about 26 GB of memory (32 for the optimised compiler).
 # OFFICIAL is not touched until our own result is finished.
 set -eu
-[ $# = 1 ] || { sed -n '2,13s/^# \{0,1\}//p' "$0"; exit 2; }
+[ $# = 1 ] || { sed -n '2,14s/^# \{0,1\}//p' "$0"; exit 2; }
 here=$(cd "$(dirname "$0")" && pwd)
-zig=${ZIG:-zig}; src=$(cd "${BLOOD_SRC:?set BLOOD_SRC}" && pwd); llvm=${LLVM:-/usr/lib/llvm-19/bin}; flags=${FLAGS---dev}
-for t in "$zig" strace "$llvm/clang" "$llvm/ld.lld"; do command -v "$t" > /dev/null || { echo "missing: $t"; exit 2; }; done
-[ "$("$zig" version)" = 0.17.1 ] || { echo "needs Zig 0.17.1, not $("$zig" version)"; exit 2; }
+src=$(cd "${BLOOD_SRC:?set BLOOD_SRC}" && pwd); llvm=${LLVM:-/usr/lib/llvm-19/bin}; flags=${FLAGS---dev}
+for t in ${ZIG:-} strace "$llvm/clang" "$llvm/ld.lld"; do command -v "$t" > /dev/null || { echo "missing: $t"; exit 2; }; done
 mkdir "$1"; d=$(cd "$1" && pwd); say() { date -u +"%T $*"; }
 
-say "stage 0, from $(cat "$here"/src/*.zig "$here"/src/*.h | wc -l) lines"
-cp -r "$here/src" "$d/src"; mkdir "$d/c" "$d/home" "$d/ws" "$d/ws/pkg"
-(cd "$d" && "$zig" build-exe src/main.zig -O ReleaseSafe --name stage0 --cache-dir "$d/zig" --global-cache-dir "$d/zig" -femit-bin=stage0)
+cc=${CC:-$llvm/clang}
+say "stage 0, from $(cat "$here"/c/*.[ch] "$here"/src/*.h "$here"/src/*.blood | wc -l) lines, with $cc"
+cp -r "$here/src" "$here/c" "$d/"; mkdir "$d/gen" "$d/home" "$d/ws" "$d/ws/pkg"
+CC=$cc "$d/c/build.sh" "$d/stage0"
 
 say "the Blood compiler, to C"
-(cd "$src" && BL_PARTS=7 BL_FAULTS=100000 "$d/stage0" emit blood.drive.main "$d/c/blood.c" std compiler pkg/binfmt pkg/core pkg/diff pkg/verify) \
-  > "$d/stage0.log" 2>&1 || true # fails when it skipped any function; reaching one stops the build below
-tail -1 "$d/stage0.log"; [ -s "$d/c/blood_6.c" ]
+to_c() { # fails when it skipped any function; reaching one stops the build below
+  (cd "$src" && BL_PARTS=7 BL_FAULTS=100000 "$1" emit blood.drive.main "$2/blood.c" std compiler pkg/binfmt pkg/core pkg/diff pkg/verify) > "$2.log" 2>&1 || true
+}
+to_c "$d/stage0" "$d/gen"; tail -1 "$d/gen.log"; [ -s "$d/gen/blood_6.c" ]
+if [ -n "${ZIG:-}" ]; then
+  mkdir "$d/gen-zig"
+  (cd "$d" && "$ZIG" build-exe src/main.zig -O ReleaseSafe --name stage0-zig --cache-dir "$d/zig" --global-cache-dir "$d/zig" -femit-bin=stage0-zig)
+  to_c "$d/stage0-zig" "$d/gen-zig"
+  diff -r "$d/gen" "$d/gen-zig" && cmp "$d/gen.log" "$d/gen-zig.log" && say "the Zig version of stage 0 writes the same C"
+fi
 
 say "C to a program"
-cd "$d/c"; ls blood_*.c | xargs -P "${JOBS:-3}" -I{} "$zig" cc -w -std=gnu11 -fno-strict-aliasing -fno-sanitize=all -march=x86_64_v3 -O1 -c -o {}.o {}
-"$zig" cc -march=x86_64_v3 -o "$d/blood" blood_*.o -lm
+cd "$d/gen"; ls blood_*.c | xargs -P "${JOBS:-3}" -I{} "$llvm/clang" -w -std=gnu11 -fno-strict-aliasing -march=x86-64-v3 -O1 -c -o {}.o {}
+"$llvm/clang" --ld-path="$llvm/ld.lld" -o "$d/blood" blood_*.o -lm
 
 say "that program builds the Blood compiler"
 for p in std compiler package.blood pkg/binfmt pkg/core pkg/diff pkg/verify; do cp -r "$src/$p" "$d/ws/$p"; done

@@ -149,14 +149,13 @@ static int bl_mark_globals(struct dl_phdr_info *x, size_t n, void *_) {
 static void bl_give(uint64_t at, uint64_t n) { if (n) BL_ADD(bl_free_spans[63 - __builtin_clzll(n)], ((bl_span){ (uint32_t)at, (uint32_t)n })); }
 
 static __attribute__((noinline)) void bl_collect(void) {
+    uint64_t regs[6]; /* registers a caller may still keep addresses in; those this function saved lie above */
+    __asm__ volatile("movq %%rbx, 0(%0)\n movq %%rbp, 8(%0)\n movq %%r12, 16(%0)\n movq %%r13, 24(%0)\n movq %%r14, 32(%0)\n movq %%r15, 40(%0)" : : "r"(regs) : "memory");
     if (bl_threads) { bl_since = 0; return; }
     struct timespec t0, t1; clock_gettime(CLOCK_MONOTONIC, &t0);
-    uint64_t regs[6]; /* registers a caller may still keep addresses in */
-    __asm__ volatile("movq %%rbx, 0(%0)\n movq %%rbp, 8(%0)\n movq %%r12, 16(%0)\n movq %%r13, 24(%0)\n movq %%r14, 32(%0)\n movq %%r15, 40(%0)" : : "r"(regs) : "memory");
     for (uint64_t b = 0; b < bl_top; b++) if (bl_blocks[b].kind == 1) memset(bl_marks[b], 0, (bl_class_n[bl_blocks[b].cls] + 63) / 64 * 8); else bl_marks[b][0] = 0;
     bl_live = 0;
-    bl_mark_from(regs, regs + 6);
-    bl_mark_from(__builtin_frame_address(0), bl_stack_top);
+    bl_mark_from(regs, bl_stack_top);
     bl_mark_from(&bl_fail, &bl_fail + 1);
     dl_iterate_phdr(bl_mark_globals, 0);
     if (bl_root) { /* one address is kept in two halves: ROOT_LIBLLVM_STATE_LO and _HI */

@@ -2,3 +2,5 @@
 out/
 /stage0
 release/cache/
+c/*.inc
+c/stage0
