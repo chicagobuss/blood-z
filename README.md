@@ -36,7 +36,7 @@ Without docker, see the top of `prove.sh`. The sums we got, with Ubuntu 24.04's 
     --dev       496531b2d0f67e2bda1e8d6f40d05dbfa582c8ec88ef30a1d6d0ba94d8d4c5ba
     optimised   5415a02cdac08c99e80f00e0e3af046ed62465ab4f3ed20e5ed56298f8b66d19
 
-## On to the current release
+## On to v0.0.22
 
 Blood's releases name the compiler each was built with: v0.0.20 and v0.0.21 were built with v0.0.19, and v0.0.22 with v0.0.21.
 `release/release.sh` runs Blood's own Linux x86-64 release build for one of them, from the compiler you give it, and compares
