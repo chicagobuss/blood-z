@@ -36,24 +36,30 @@ Without docker, see the top of `prove.sh`. The sums we got, with Ubuntu 24.04's 
     --dev       496531b2d0f67e2bda1e8d6f40d05dbfa582c8ec88ef30a1d6d0ba94d8d4c5ba
     optimised   5415a02cdac08c99e80f00e0e3af046ed62465ab4f3ed20e5ed56298f8b66d19
 
-## On to v0.0.22
+<a id="on-to-v0022"></a>
 
-Blood's releases name the compiler each was built with: v0.0.20 and v0.0.21 were built with v0.0.19, and v0.0.22 with v0.0.21.
+## Later releases
+
+Blood's releases name the compiler each was built with: v0.0.20 and v0.0.21 were built with v0.0.19, and each one after that
+with the one before it.
 `release/release.sh` runs Blood's own Linux x86-64 release build for one of them, from the compiler you give it, and compares
-the result with the public download. So this goes from C source to v0.0.22, using a Blood binary only for comparisons:
+the result with the public download. So this goes from C source to v0.0.23, using a Blood binary only for comparisons:
 
     FLAGS= ./prove.sh p
     VERSION=0.0.21 release/release.sh r21 p/result
     VERSION=0.0.22 release/release.sh r22 r21/out/blood
+    VERSION=0.0.23 release/release.sh r23 r22/out/blood
 
 | Release | Built with | `blood-dev` | `blood` |
 | --- | --- | --- | --- |
 | v0.0.20 | our v0.0.19 | same as published | differs |
 | v0.0.21 | our v0.0.19 | same as published | differs |
 | v0.0.22 | that v0.0.21 | same as published | differs |
+| v0.0.23 | that v0.0.22 | same as published | differs |
 
-- `blood` differs, most likely because the build first records a profile of the compiler at work, and no two recordings are alike. With one
-  saved profile, repeated builds are identical, so the profile Blood's authors recorded is probably all that is missing.
+- `blood` differs, most likely because the build first records a profile of the compiler at work, and no two recordings are
+  alike. With one saved profile, repeated builds are identical, so the profile Blood's authors recorded is probably all that is
+  missing.
 - For v0.0.20 we also ran the build from the official v0.0.19. It gives the same 125 MB package as ours, byte for byte.
 - v0.0.19's own download can't be checked this way: it was built with v0.0.18, which was never released.
 

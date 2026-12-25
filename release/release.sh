@@ -1,7 +1,7 @@
 #!/bin/sh
 # release.sh DIR SEED [PROFDATA]: Blood's own Linux x86-64 release build of VERSION (default 0.0.20), in the new
 # folder DIR, started from the blood program SEED; then a comparison with the published release.
-# Seeds, as Blood's releases use them: 0.0.20 and 0.0.21 start from 0.0.19, and 0.0.22 from 0.0.21.
+# Seeds, as Blood's releases use them: 0.0.20 and 0.0.21 start from 0.0.19, then each from the one before.
 # Without PROFDATA it records a new profile, left in DIR/logs/blood.profdata, as Blood's release job does.
 # Needs docker, git, curl; 10 to 20 minutes on 4 cores, about 8 GB of memory. The build itself has no network.
 # Downloads are kept in ./cache next to this script.
@@ -12,7 +12,8 @@ case $v in
   0.0.20) rev=aca318dd3399d2e5fd63f1c4ac201eb34419c615; sum=84c56ebaf9043debfb346ecb1e1463bfe58f95ad533884f2b26b890d7d7d91c7 ;;
   0.0.21) rev=37743b769c9addf5c6ed0357caede6d6e8979992; sum=d04da5052614a835d88a8b8f8e6a49d1a0351bdb8d20b0428f71d397247ab53c ;;
   0.0.22) rev=0d07ddcf89721ce27cff19f8a346029fc0f28937; sum=f2189452575967f00d754e8a9c67dc6a915f9d8e8110b65514dcf52547e20b7b ;;
-  *) echo "VERSION is 0.0.20, 0.0.21 or 0.0.22"; exit 2 ;;
+  0.0.23) rev=f3fc22cb0beab5bef698feaf274a7d472deb61af; sum=22bc7b4896607dfc0d69dab91db54416b94367b81646e77d12054f682866ec9a ;;
+  *) echo "VERSION is 0.0.20 to 0.0.23"; exit 2 ;;
 esac
 mkdir "$1"; r=$(cd "$1" && pwd); mkdir -p "$k"
 docker build -q -t blood-z-release - < "$top/Dockerfile" > /dev/null
